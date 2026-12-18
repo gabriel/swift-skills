@@ -1,263 +1,41 @@
-# SwiftUI Routes
+# Routing across features
 
-[github.com/gabriel/swiftui-routes](https://github.com/gabriel/swiftui-routes)
+For SwiftPM add `.package(url: "https://github.com/gabriel/swiftui-routes", from: "0.3.3")` and link `.product(name: "SwiftUIRoutes", package: "swiftui-routes")` in each importing target.
 
-This package is designed to solve navigation challenges in complex SwiftUI applications, particularly when dealing with multiple packages and dependencies. It provides a unified routing system that can handle both URL-based deep linking and type-safe navigation.
+## Typed and external entry points
 
-## Key Features
-
-- **Dual Routing Approaches**: Support for both URL-based and Type-based routes
-- **Deep Linking Support**: URL-based routes enable deep linking capabilities
-- **Type Safety**: Type-based routes provide compile-time safety
-- **Package Independence**: Routes can be registered from different packages without tight coupling
-
-## Usage
-
-### Basic Setup
+Expose the registration function from the feature. Invoke it once in the app's registry initializer before returning the registry. Use a shared value type only where callers need to construct it.
 
 ```swift
 import SwiftUI
 import SwiftUIRoutes
 
-struct MyApp: View {
-    @State var routes: Routes
-
-    init() {
-        let routes = Routes()
-
-        // Register your routes
-        routes.register(path: "/my/route", myRoute)
-        routes.register(type: MyValue.self, myTypeRoute)
-
-        _routes = State(initialValue: routes)
-    }
-
-    var body: some View {
-        NavigationStack(path: $routes.path) {
-            MyView()
-                .routesDestination(routes)
-        }
-    }
-
-    @ViewBuilder
-    func myRoute(_ url: RouteURL) -> some View {
-        MyRoute()
-    }
-
-    @ViewBuilder
-    func myTypeRoute(_ value: MyValue) -> some View {
-        MyTypeRoute(value: value)
-    }
+public struct Album: Routable {
+    public let id: Int
+    public init(id: Int) { self.id = id }
+    public var route: Route { Route("/album/\(id)") }
 }
-```
-
-### URL-Based Routes (Loosely Coupled)
-
-URL-based routes are ideal for deep linking and when working with complex package dependencies.
-
-#### Registering URL Routes
-
-```swift
-// In your package
-routes.register(path: "/my/route") { url in
-    MyRouteView(url: url)
-}
-```
-
-#### Defining Route Views
-
-```swift
-@ViewBuilder
-func myRoute(_ url: RouteURL) -> some View {
-    VStack {
-        Text("Route: \(url.path)")
-        Text("Params: \(url.params)")
-    }
-}
-```
-
-#### Using URL Routes
-
-```swift
-struct MyView: View {
-    @Environment(Routes.self) var routes
-
-    var body: some View {
-        Button("Navigate") {
-            routes.push("/my/route", params: ["text": "Hello!"])
-        }
-    }
-}
-```
-
-### Type-Based Routes (Strongly Coupled)
-
-Type-based routes provide compile-time safety and are ideal for internal navigation within your app.
-
-#### Registering Type Routes
-
-```swift
-// In your package
-routes.register(type: MyValue.self) { value in
-    MyTypeRouteView(value: value)
-}
-```
-
-#### Defining Type Route Views
-
-```swift
-@ViewBuilder
-func myTypeRoute(_ value: MyValue) -> some View {
-    VStack {
-        Text(value.title)
-        Text(value.description)
-    }
-}
-```
-
-#### Using Type Routes
-
-```swift
-struct MyView: View {
-    @Environment(Routes.self) var routes
-
-    var body: some View {
-        Button("Navigate") {
-            routes.push(MyValue(title: "Hello", description: "World"))
-        }
-    }
-}
-```
-
-### Navigation Methods
-
-The Routes object provides several navigation methods:
-
-```swift
-@Environment(Routes.self) var routes
-
-// Push a new route
-routes.push("/my/route")
-routes.push(MyValue())
-
-// Pop the current route
-routes.pop()
-```
-
-### Multi-Package Example
-
-Here's how to use SwiftUI Routes across multiple packages:
-
-#### Main App
-
-```swift
-import PackageA
-import PackageB
-import SwiftUI
-import SwiftUIRoutes
-
-public struct ExampleView: View {
-    @State private var routes: Routes
-
-    public init() {
-        let routes = Routes()
-        PackageA.register(routes: routes)
-        PackageB.register(routes: routes)
-        _routes = State(initialValue: routes)
-    }
-
-    public var body: some View {
-        NavigationStack(path: $routes.path) {
-            List {
-                Button("Package A (Type)") {
-                    routes.push(PackageA.Value(text: "Hello World!"))
-                }
-
-                Button("Package A (URL)") {
-                    routes.push("/package-a/value", params: ["text": "Hello!"])
-                }
-
-                Button("Package B (Type)") {
-                    routes.push(PackageB.Value(systemImage: "heart.fill"))
-                }
-
-                Button("Package B (URL)") {
-                    routes.push("/package-b/value", params: ["systemName": "heart"])
-                }
-            }
-            .navigationTitle("Example")
-            .routesDestination(routes)
-        }
-    }
-}
-```
-
-#### Package Registration
-
-```swift
-// In PackageA
-import SwiftUI
-import SwiftUIRoutes
 
 @MainActor
-public func register(routes: Routes) {
-    routes.register(type: Value.self) { value in
-        PackageAView(value: value)
+public func registerAlbums(in routes: Routes) {
+    routes.register(type: Album.self) { album in
+        Text("Album \(album.id)")
     }
-    routes.register(path: "/package-a/value") { url in
-        PackageAView(value: Value(text: url.params["text"] ?? ""))
-    }
-}
-
-struct PackageAView: View {
-    @Environment(Routes.self) var routes
-    let value: Value
-
-    var body: some View {
-        VStack {
-            Text(value.text)
-            Button("Back") {
-                routes.pop()
-            }
-            .buttonStyle(.bordered)
+    routes.register(path: "/album/:id") { route in
+        if let text = route.param("id"), let id = Int(text) {
+            Text("Album \(id)")
+        } else {
+            Text("Invalid album")
         }
-        .navigationTitle("Package A")
     }
 }
 ```
 
-```swift
-// In PackageB
-import SwiftUI
-import SwiftUIRoutes
+- `Routable` requires `Sendable` and a `route` property. In 0.3.3, `path.push(Album(id: 42))` looks up the concrete type. Register the path separately for URL callers. `routes.view(Album(id: 42))` also renders directly in a custom presenter.
+- `RoutePath` stores `AnyRoutable` values. Use the push helpers or wrap values for `NavigationLink(value: AnyRoutable(Album(id: 42)))`. Use `.routeSheet(routes: appRoutes, item: $sheet, stacked: true)` for independent navigation within a sheet.
+- In 0.3.3, use `Route(string: "/album/42?tab=tracks")` or `Route(url: url)` to parse query items. A raw String passed to push is treated as a path. A custom scheme like `music://album/42` includes the simple host in the path. An HTTPS link uses the path after the domain.
+- Exact paths win over patterns, then the first matching pattern wins. Use `register(paths:)` for aliases. Check incoming schemes, hosts, IDs and access before navigating. Query fields can shadow captures such as `id`, so rebuild trusted parameters when necessary.
 
-@MainActor
-public func register(routes: Routes) {
-    routes.register(type: Value.self) { value in
-        PackageBView(value: value)
-    }
-    routes.register(path: "/package-b/value") { url in
-        PackageBView(value: Value(systemImage: url.params["systemName"] ?? "heart.fill"))
-    }
-}
+## Check the resolved version
 
-struct PackageBView: View {
-    @Environment(Routes.self) var routes
-    let value: Value
-
-    var body: some View {
-        VStack {
-            Image(systemName: value.systemImage)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            Button("Back") {
-                routes.pop()
-            }
-            .buttonStyle(.bordered)
-        }
-        .navigationTitle("Package B")
-    }
-}
-```
+The [main branch](https://github.com/gabriel/swiftui-routes) adds `canOpen`, `resolver` and `registerFallback` beyond 0.3.3. Where available, check `routes.canOpen(url)` before pushing and use a fallback for unknown routes. A resolver snapshot reflects registrations at capture time. Newer matching rules prioritize registered types and allow path fallback for unregistered routable values. Test exact paths, overlapping patterns and unknown links against the version the app uses.

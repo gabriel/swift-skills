@@ -21,10 +21,20 @@ No third-party package is required. This architecture relies on Swift language f
 @MainActor
 @Observable
 public final class SearchViewModel {
-    public struct Dependencies {
-        var search: (String) async throws -> [String]
-        var fetchRecent: () async throws -> [String]
-        var saveQuery: (String) async throws -> Void
+    public struct Dependencies: Sendable {
+        public init(
+            search: @escaping @Sendable (String) async throws -> [String],
+            fetchRecent: @escaping @Sendable () async throws -> [String],
+            saveQuery: @escaping @Sendable (String) async throws -> Void
+        ) {
+            self.search = search
+            self.fetchRecent = fetchRecent
+            self.saveQuery = saveQuery
+        }
+
+        let search: @Sendable (String) async throws -> [String]
+        let fetchRecent: @Sendable () async throws -> [String]
+        let saveQuery: @Sendable (String) async throws -> Void
     }
 
     let dependencies: Dependencies
@@ -36,7 +46,7 @@ public final class SearchViewModel {
     private(set) var items: [String] = []
     private(set) var recent: [String] = []
     private(set) var isLoading = false
-    private(set) var errorMessage: String?
+    var errorMessage: String?
 
     func fetchRecent() async {
         isLoading = true
@@ -107,7 +117,10 @@ public struct SearchView: View {
         .task {
             await viewModel.fetchRecent()
         }
-        .alert("Error", isPresented: .constant(viewModel.errorMessage != nil)) {
+        .alert("Error", isPresented: Binding(
+            get: { viewModel.errorMessage != nil },
+            set: { if !$0 { viewModel.errorMessage = nil } }
+        )) {
             Button("OK") { }
         } message: {
             Text(viewModel.errorMessage ?? "")
@@ -159,16 +172,6 @@ extension SearchViewModel.Dependencies {
     }
 }
 
-#Preview("Search View - Loading") {
-    NavigationStack {
-        SearchView(
-            viewModel: SearchViewModel(dependencies: .mock)
-        )
-        .onAppear {
-            // Simulate loading state
-        }
-    }
-}
 ```
 
 ## App Container Pattern
@@ -176,7 +179,8 @@ extension SearchViewModel.Dependencies {
 ### 1. Service Layer
 
 ```swift
-public struct SearchService {
+// NetworkClient and Storage must also be Sendable.
+public struct SearchService: Sendable {
     private let networkClient: NetworkClient
     private let storage: Storage
 
@@ -204,6 +208,7 @@ public struct SearchService {
 ### 2. App Dependencies Container
 
 ```swift
+@MainActor
 public struct AppDependencies {
     public static let production = Self(
         networkClient: NetworkClient(),
@@ -262,7 +267,9 @@ public struct RootView: View {
 ## Testing
 
 ```swift
-@MainActor
+import Testing
+
+@Test @MainActor
 func testSearchSuccess() async throws {
     let sut = SearchViewModel(dependencies: .mock)
     let query = "swift"
@@ -275,7 +282,7 @@ func testSearchSuccess() async throws {
     #expect(sut.items.contains { $0.contains(query) })
 }
 
-@MainActor
+@Test @MainActor
 func testSearchFailure() async throws {
     let sut = SearchViewModel(dependencies: .failing)
     let query = "swift"

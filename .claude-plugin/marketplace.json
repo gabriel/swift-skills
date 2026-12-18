@@ -7,7 +7,7 @@
     {
       "name": "swift-skills",
       "source": "./",
-      "description": "SwiftUI patterns and best practices for navigation, UI components, dependency injection, and snapshot testing."
+      "description": "SwiftUI patterns and best practices for macOS settings, forms, toasts, navigation, UI components, dependency injection, and snapshot testing."
     }
   ]
 }
