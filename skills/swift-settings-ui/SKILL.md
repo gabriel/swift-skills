@@ -1,6 +1,6 @@
 ---
 name: swift-settings-ui
-description: Build macOS Settings windows with gabriel/swift-settings-ui. Use for SettingsBrowser search and history, pane selection, or a custom SettingsSplitView sidebar. For form controls alone use swift-settings-form.
+description: Build macOS Settings windows with gabriel/swift-settings-ui. Use for SettingsBrowser search and history, pane selection, or a custom SettingsSplitView sidebar. For form controls alone use swift-forms-ui.
 ---
 
 # Settings windows with SettingsUI
@@ -37,7 +37,7 @@ struct Preferences: View {
 }
 ```
 
-Search filters the sidebar by group, pane title and keywords. Keep the detail visible even when its row is filtered out. Use the **swift-settings-form** skill to build each pane's controls.
+Search filters the sidebar by group, pane title and keywords. Keep the detail visible even when its row is filtered out. For pane controls built with [FormsUI](https://github.com/gabriel/swift-forms-ui), see [swift-forms-ui](../swift-forms-ui/SKILL.md). Link the separate `FormsUI` product in the target that imports it.
 
 ## Custom sidebar
 

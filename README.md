@@ -15,9 +15,9 @@ A Claude Code plugin that provides SwiftUI skills for settings windows, forms, t
 
 Build macOS Settings windows with searchable panes, history or a custom sidebar.
 
-### [swift-settings-form](./skills/swift-settings-form/SKILL.md)
+### [swift-forms-ui](./skills/swift-forms-ui/SKILL.md)
 
-Build grouped macOS forms with native SwiftUI or SettingsUI. Share bindings across windows, inspectors and Settings panes, and check validation and accessibility.
+Build grouped forms for iPhone, iPad and Mac with [FormsUI](https://github.com/gabriel/swift-forms-ui) or native SwiftUI. Share bindings across windows, inspectors and Settings panes, and check validation and accessibility.
 
 ### [swift-toast](./skills/swift-toast/SKILL.md)
 

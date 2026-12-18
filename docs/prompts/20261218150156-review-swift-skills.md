@@ -19,3 +19,11 @@ is [https://github.com/gabriel/swift-skills/pull/1](https://github.com/gabriel/s
 ## Delegated prompt for GPT-6 Luna
 
 Recheck PR #2 after the form skill update in /Users/gabe/projects.next/swift-skills-review. Verify the latest head and checks, fix and push any PR-caused failures and monitor again if changed. Confirm if no PR workflows apply. Do not merge.
+
+## Follow-up
+
+update swift-settings-form to swift-forms-ui and then reference [https://github.com/gabriel/swift-forms-ui](https://github.com/gabriel/swift-forms-ui)
+
+## Delegated prompt for GPT-6 Luna
+
+Recheck PR #2 after the FormsUI rename in /Users/gabe/projects.next/swift-skills-review. Check the latest head and workflows, fix and push any PR-caused failures, and monitor again after fixes. Do not merge.
