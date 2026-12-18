@@ -1,6 +1,6 @@
 # Swift Skills
 
-A Claude Code plugin that provides SwiftUI skills for navigation, components, dependency injection, and snapshot testing. Install the plugin and Claude gets actionable guidance with code examples when building SwiftUI apps.
+A Claude Code plugin that provides SwiftUI skills for navigation, components, macOS forms, dependency injection, and snapshot testing. Install the plugin and Claude gets actionable guidance with code examples when building SwiftUI apps.
 
 ## Install
 
@@ -21,6 +21,10 @@ Drop-in custom views and view modifiers:
 
 - **ScrollViewport** — Captures viewport geometry before ScrollView takes control, so descendants can size relative to the container
 - **HipsterLorem** — Deterministic lorem ipsum generator with seeded RNG for stable previews and snapshot tests
+
+### [macos-form-inputs](./skills/macos-form-inputs/SKILL.md)
+
+Build grouped macOS forms in standalone windows, inspectors, and Settings panes. Covers native SwiftUI and SettingsUI controls, row spacing, shared bindings, and validation.
 
 ### [swiftui-dependencies](./skills/swiftui-dependencies/SKILL.md)
 
