@@ -17,7 +17,7 @@ Build macOS Settings windows with searchable panes, history or a custom sidebar.
 
 ### [swift-settings-form](./skills/swift-settings-form/SKILL.md)
 
-Compose standalone SettingsUI forms with sections, descriptive rows, pickers, toggles and shortcut keycaps.
+Build grouped macOS forms with native SwiftUI or SettingsUI. Share bindings across windows, inspectors and Settings panes, and check validation and accessibility.
 
 ### [swift-toast](./skills/swift-toast/SKILL.md)
 

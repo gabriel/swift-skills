@@ -7,5 +7,5 @@
   },
   "repository": "https://github.com/gabriel/swift-skills",
   "license": "MIT",
-  "keywords": ["swiftui", "ios", "macos", "settings", "toast", "navigation", "dependency-injection", "snapshot-testing", "swift"]
+  "keywords": ["swiftui", "ios", "macos", "settings", "forms", "toast", "navigation", "dependency-injection", "snapshot-testing", "swift"]
 }
