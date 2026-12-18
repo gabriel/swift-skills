@@ -1,76 +1,25 @@
-# SwiftUI Snapshot Testing
+# Reliable snapshot comparisons
 
-A Swift package that provides snapshot testing capabilities for SwiftUI views on both iOS and macOS platforms.
+## Async state
 
-[github.com/gabriel/swiftui-snapshot-testing](https://github.com/gabriel/swiftui-snapshot-testing)
-
-This package uses [github.com/pointfreeco/swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing) with custom extensions for ImageRenderer and fallbacks otherwise.
-
-## Usage
-
-### Pure SwiftUI Views
-
-```swift
-import SwiftUISnapshotTesting
-import Testing
-
-@Test @MainActor
-func testMyViewRender() throws {
-    let view = MyView()
-    assertRender(view: view, device: .size(400, 400))
-}
-```
-
-### UIKit-based SwiftUI Views
+Drive the model explicitly. A single image render may never run a view's lifecycle task. Use deterministic data and distinct names for each state.
 
 ```swift
 @Test @MainActor
-func testMyViewSnapshot() throws {
-    let view = NavigationStack {
-        MyView()
-    }
-    assertSnapshot(view: view, device: .iOS(width: 400, height: 1000))
+func inbox() async throws {
+    let model = InboxModel()
+    let view = InboxView(model: model)
+    assertRender(view: view, device: .any, named: "empty")
+    await model.load()
+    assertRender(view: view, device: .any, named: "loaded")
 }
 ```
 
-### Async Testing
+If the operation returns before an observable update, wait for a specific condition with `let ready = try await expression(timeout: 2) { model.loaded }` then `try #require(ready)` before capturing.
 
-```swift
-@Test
-func testAsyncTask() async throws {
-    let model = await MyViewModel()
-    let view = MyView(model: model)
+## Recording
 
-    await assertRender(view: view, device: .any)
-    try #require(await expression { model.loaded })
-    await assertRender(view: view, device: .any)
-}
-```
-
-## When to Use assertRender vs assertSnapshot
-
-### Use `assertRender` when
-
-- Testing **pure SwiftUI views** that don't rely on UIKit components
-- You want **faster test execution** (renders directly to images)
-- You need **cross-platform compatibility** (works on both iOS and macOS)
-
-### Use `assertSnapshot` when
-
-- Testing **UIKit-based SwiftUI views** (like `NavigationStack`, `TabView`, etc.)
-- You need **more accurate rendering** that matches the actual app behavior
-- Testing **complex view hierarchies** that may have UIKit dependencies
-- You want **better debugging** capabilities (more detailed error messages)
-- Testing views that use **UIKit-specific features** or integrations
-
-### Performance Considerations
-
-- `assertRender` is generally **faster** as it renders directly to images
-- `assertSnapshot` may be **slower** but provides more accurate results for complex views
-
-## Device Options
-
-- `.size(width, height)` - Custom size for any platform
-- `.iOS(width, height)` - iOS-specific device simulation
-- `.macOS(width, height)` - macOS-specific device simulation
-- `.any` - Uses a default size based on platform (e.g. 400x1200 for iOS and 1200x800 for macOS)
+- Match the reference OS, simulator, appearance, fonts and dimensions. iOS filenames include device and OS information.
+- Inspect the suite's recording policy first. For example, this repository's `.snapshots(record: .failed)` can overwrite a failed reference. Review the original and actual images before keeping any change.
+- On 0.1.13, omit the assertion's `record:` to inherit configuration. Use `SNAPSHOT_TESTING_RECORD=never swift test` for comparisons when no explicit policy overrides it. For intentional updates, scope recording to the relevant test, review the PNG diff and rerun in comparison mode. Explicit `record: false` maps to recording missing images in this version.
+- On macOS, 0.1.13 adds `backingScale:` (default 2) to hosted captures. Use `try snapshotImage(view: view, size: size)` and `assertSnapshot(image: image)` when inspecting the same bitmap before comparing it.

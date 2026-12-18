@@ -12,7 +12,7 @@ How it Works: You register services in `ServiceEnv.current`, then resolve them w
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/nslogmeng/swift-service", .upToNextMajor(from: "1.0.0"))
+    .package(url: "https://github.com/nslogmeng/swift-service", .upToNextMajor(from: "1.4.0"))
 ],
 targets: [
     .target(
@@ -28,6 +28,7 @@ targets: [
 
 ```swift
 import Service
+import Observation
 
 protocol APIClient: Sendable {
     func fetchItems() async throws -> [String]
@@ -99,8 +100,8 @@ struct MockAPIClient: APIClient {
 
 @Test
 func repositoryUsesTestEnvironment() async throws {
-    await ServiceEnv.$current.withValue(.test) {
-        ServiceEnv.current.resetAll()
+    let env = ServiceEnv(name: "test")
+    await ServiceEnv.$current.withValue(env) {
         ServiceEnv.current.register(APIClient.self) { MockAPIClient() }
 
         let repository = ItemsRepository()
@@ -111,6 +112,8 @@ func repositoryUsesTestEnvironment() async throws {
 }
 ```
 
+Create a fresh environment per test. A task-local binding to a shared instance still shares its registrations. `@Service` caches the first resolution, while `@Provider` resolves on each access according to the registered scope.
+
 ## Why It Is Good
 
 - Compiler-enforced concurrency model for both `Sendable` and `MainActor` registrations.
@@ -120,7 +123,7 @@ func repositoryUsesTestEnvironment() async throws {
 
 ## Where It Can Be Bad Fit
 
-- Modern-platform requirement is strict: current package settings are iOS 18+, macOS 15+, tvOS 18+, watchOS 11+, and visionOS 2+.
+- The [1.4.0 manifest](https://github.com/nslogmeng/swift-service/blob/1.4.0/Package.swift) targets iOS 16+, macOS 13+, tvOS 16+, watchOS 9+ and visionOS 1+.
 - Swift 6.2 and strict concurrency expectations may be too aggressive for legacy codebases.
 - Property-wrapper DI can hide dependency graphs if teams do not document registrations clearly.
 - Smaller ecosystem than older DI options, so examples and community integrations may be fewer.
@@ -133,6 +136,6 @@ func repositoryUsesTestEnvironment() async throws {
 
 ## When to Avoid It
 
-- You must support iOS 17 or earlier.
+- You must support iOS 15 or earlier.
 - Your team prefers explicit initializer injection everywhere for readability and auditability.
 - You need a mature ecosystem with many extensions and long-term production history.

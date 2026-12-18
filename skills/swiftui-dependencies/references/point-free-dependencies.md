@@ -28,10 +28,11 @@ targets: [
 
 ```swift
 import Dependencies
+import Foundation
 
 // Define your dependency as a protocol
-protocol NetworkClient {
-    func fetch<T: Decodable>(_ url: URL) async throws -> T
+protocol NetworkClient: Sendable {
+    func fetch<T: Decodable & Sendable>(_ url: URL) async throws -> T
 }
 
 // Create a dependency key
@@ -51,7 +52,7 @@ extension DependencyValues {
 
 // Live implementation
 struct LiveNetworkClient: NetworkClient {
-    func fetch<T: Decodable>(_ url: URL) async throws -> T {
+    func fetch<T: Decodable & Sendable>(_ url: URL) async throws -> T {
         let (data, _) = try await URLSession.shared.data(from: url)
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -59,9 +60,8 @@ struct LiveNetworkClient: NetworkClient {
 
 // Test implementation
 struct TestNetworkClient: NetworkClient {
-    func fetch<T: Decodable>(_ url: URL) async throws -> T {
-        // Return mock data for testing
-        fatalError("Implement test data")
+    func fetch<T: Decodable & Sendable>(_ url: URL) async throws -> T {
+        throw URLError(.resourceUnavailable)
     }
 }
 ```
@@ -145,7 +145,7 @@ struct ItemRow: View {
     }
 }
 
-struct Item: Identifiable, Codable {
+struct Item: Identifiable, Codable, Equatable, Sendable {
     let id: Int
     let title: String
     let description: String
@@ -195,7 +195,7 @@ class ItemsViewModel {
 }
 
 // Analytics dependency
-protocol AnalyticsClient {
+protocol AnalyticsClient: Sendable {
     func track(_ event: String, properties: [String: Any]?)
 }
 
@@ -229,7 +229,11 @@ struct TestAnalyticsClient: AnalyticsClient {
 
 ```swift
 struct ItemsListView: View {
-    @State private var viewModel = ItemsViewModel()
+    @State private var viewModel: ItemsViewModel
+
+    init(viewModel: ItemsViewModel = ItemsViewModel()) {
+        _viewModel = State(initialValue: viewModel)
+    }
 
     var body: some View {
         NavigationView {
@@ -279,7 +283,7 @@ import Testing
 import Dependencies
 
 
-  @Test("fetchItems loads items successfully")
+  @Test("fetchItems loads items successfully") @MainActor
   func testFetchItemsSuccess() async throws {
       let mockItems = [
           Item(id: 1, title: "Test Item", description: "Test Description")
@@ -303,33 +307,31 @@ struct MockNetworkClient: NetworkClient {
     let items: [Item]?
     let error: Error?
 
-    func fetch<T: Decodable>(_ url: URL) async throws -> T {
+    func fetch<T: Decodable & Sendable>(_ url: URL) async throws -> T {
         if let error = error {
             throw error
         }
-        return items as! T
+        guard let result = items as? T else { throw URLError(.cannotDecodeContentData) }
+        return result
     }
 }
 
+```
+
 ### SwiftUI Preview Testing
+
+Build the model inside the override so it captures the preview client before SwiftUI runs its task.
 
 ```swift
 #Preview("Success") {
-    ItemsListView()
-        .dependency(\.networkClient, MockNetworkClient(items: [
-            Item(id: 1, title: "Preview Item 1", description: "Description 1"),
-            Item(id: 2, title: "Preview Item 2", description: "Description 2")
-        ], error: nil))
-}
-
-#Preview("Loading") {
-    ItemsListView()
-        .dependency(\.networkClient, MockNetworkClient(items: nil, error: nil))
-}
-
-#Preview("Error") {
-    ItemsListView()
-        .dependency(\.networkClient, MockNetworkClient(items: nil, error: NetworkError.invalidResponse))
+    let model = withDependencies {
+        $0.networkClient = MockNetworkClient(items: [
+            Item(id: 1, title: "Preview Item", description: "Description")
+        ], error: nil)
+    } operation: {
+        ItemsViewModel()
+    }
+    ItemsListView(viewModel: model)
 }
 ```
 
@@ -368,15 +370,13 @@ private enum NetworkClientKey: DependencyKey {
     static let previewValue: NetworkClient = PreviewNetworkClient()
 }
 
-// Use in your app
-#if DEBUG
+// Keep the accessor available in release builds too.
 extension DependencyValues {
     var networkClient: NetworkClient {
         get { self[NetworkClientKey.self] }
         set { self[NetworkClientKey.self] = newValue }
     }
 }
-#endif
 ```
 
 ### Dependency Scoping

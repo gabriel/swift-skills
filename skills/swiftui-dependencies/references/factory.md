@@ -12,7 +12,7 @@ How it Works: You register your dependencies within an extension on a Container 
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/hmlongco/Factory", .upToNextMajor(from: "2.0.0"))
+    .package(url: "https://github.com/hmlongco/Factory", .upToNextMajor(from: "3.7.1"))
 ],
 targets: [
     .target(
@@ -57,6 +57,11 @@ class AnalyticsService: AnalyticsServiceProtocol {
 ```swift
 import FactoryKit
 
+// Define this custom scope once in the app.
+extension Scope {
+    static let session = Cached()
+}
+
 extension Container {
     // Register network service as singleton
     var networkService: Factory<NetworkServiceProtocol> {
@@ -71,8 +76,9 @@ extension Container {
     }
 
     // Register view model factory
+    @MainActor
     var contentViewModel: Factory<ContentViewModel> {
-        self { ContentViewModel() }
+        self { @MainActor in ContentViewModel() }
     }
 }
 ```
@@ -212,7 +218,9 @@ extension Container {
 }
 ```
 
-### Session Scope
+### Custom session scope
+
+Use the `Scope.session` extension above and reset its cache on logout with `Container.shared.manager.reset(scope: .session)`. Existing references stay alive until their owners release them.
 
 ```swift
 extension Container {
@@ -261,16 +269,18 @@ extension Container {
 
 ```swift
 // Override for debug builds
-container.analyticsService.onDebug {
+Container.shared.analyticsService.onDebug {
     StubAnalyticsService()
 }
 ```
 
 ### Testing Context
 
+`onTest` selects a test implementation. For parallel Swift Testing cases with Factory 3.7.1, link the `FactoryTesting` product to the test target, import it and apply `@Test(.container)` in debug builds. Register overrides inside the test before constructing the subject. Check singleton scope separately if the service must be isolated.
+
 ```swift
 // In your test setup
-container.networkService.onTest {
+Container.shared.networkService.onTest {
     MockNetworkService()
 }
 ```
@@ -279,7 +289,7 @@ container.networkService.onTest {
 
 ```swift
 // For SwiftUI previews
-container.networkService.onPreview {
+Container.shared.networkService.onPreview {
     PreviewNetworkService()
 }
 ```
@@ -288,46 +298,20 @@ container.networkService.onPreview {
 
 ### Circular Dependencies
 
-```swift
-extension Container {
-    var serviceA: Factory<ServiceA> {
-        self { ServiceA() }
-            .scope(.shared)
-    }
-
-    var serviceB: Factory<ServiceB> {
-        self { ServiceB() }
-            .scope(.shared)
-    }
-}
-
-class ServiceA {
-    @Injected(\.serviceB) private var serviceB
-    // ServiceA can now use ServiceB
-}
-
-class ServiceB {
-    @Injected(\.serviceA) private var serviceA
-    // ServiceB can now use ServiceA
-}
-```
+Two eager `@Injected` properties that resolve each other recurse before either instance is cached. Break the cycle by extracting the shared operation or passing a callback. If one side genuinely needs deferred access, resolve it lazily after initialization and check for retained cycles.
 
 ### Factory with Parameters
 
 ```swift
 extension Container {
-    var userProfileViewModel: Factory<UserProfileViewModel> {
+    var userProfileViewModel: ParameterFactory<Int, UserProfileViewModel> {
         self { userId in
             UserProfileViewModel(userId: userId)
         }
     }
 }
 
-// Usage
-@Injected(\.userProfileViewModel) private var userProfileViewModelFactory
-
-// In your view
-let viewModel = userProfileViewModelFactory(123)
+let viewModel = Container.shared.userProfileViewModel(123)
 ```
 
 ### Lazy Injection
@@ -350,7 +334,7 @@ Factory provides debugging tools to trace dependency resolution:
 ```swift
 // Enable tracing in DEBUG builds
 #if DEBUG
-Container.shared.trace.toggle()
+Container.shared.manager.trace.toggle()
 #endif
 ```
 

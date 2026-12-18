@@ -47,7 +47,7 @@ struct ProductDetails_Previews: PreviewProvider {
 @Test @MainActor
 func testMarketingCard() throws {
   let card = MarketingCard(description: HipsterLorem.approximately(900, seed: 99))
-  assertSnapshot(view: card, device: .iOS(width: 375, height: 812))
+  assertSnapshot(view: card, device: .size(375, 812))
 }
 ```
 
@@ -55,4 +55,4 @@ func testMarketingCard() throws {
 
 - Use different seeds per component to avoid obviously duplicated paragraphs in the same screen.
 - Combine with `ScrollViewport` to stress-test lazy stacks or horizontal carousels using long text.
-- Extend the `lexicon` array inside `HipsterLorem` to match your product's tone of voice.
+- When maintaining the source, edit the private `lexicon` array to match your product's tone of voice.

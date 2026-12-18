@@ -1,64 +1,31 @@
 ---
 name: swiftui-testing
-description: >
-  SwiftUI snapshot testing patterns using SwiftUISnapshotTesting. Use when writing snapshot
-  tests, choosing between assertRender and assertSnapshot, setting up visual regression
-  testing, or configuring device simulation for SwiftUI views. Triggers on: "snapshot test",
-  "SwiftUI test", "assertRender", "assertSnapshot", "visual regression", "snapshot testing",
-  "SwiftUI snapshot", "device simulation test".
+description: Write and debug SwiftUI snapshot tests with gabriel/swiftui-snapshot-testing. Choose assertRender or assertSnapshot, size the view and manage platform-specific reference images.
 ---
 
-# SwiftUI Snapshot Testing Patterns
+# SwiftUI snapshot tests
 
-## Overview
+Link `.product(name: "SwiftUISnapshotTesting", package: "swiftui-snapshot-testing")` to the test target. The examples work with [0.1.12](https://github.com/gabriel/swiftui-snapshot-testing/tree/0.1.12) and 0.1.13.
 
-Snapshot testing for SwiftUI views using `SwiftUISnapshotTesting` (wraps pointfreeco/swift-snapshot-testing). Two rendering strategies: pure SwiftUI (`assertRender`) and UIKit-hosted (`assertSnapshot`).
-
-## When to Use Which
-
-| | `assertRender` | `assertSnapshot` |
-|---|---|---|
-| **Rendering** | Pure SwiftUI (ImageRenderer) | UIKit-hosted (UIHostingController) |
-| **Speed** | Faster | Slower |
-| **Accuracy** | Good for pure SwiftUI | Better for complex hierarchies |
-| **UIKit components** | No (NavigationStack, TabView) | Yes |
-| **Cross-platform** | iOS + macOS | iOS + macOS |
-
-**Rule of thumb:** Start with `assertRender`. Switch to `assertSnapshot` if the view uses NavigationStack, TabView, or other UIKit-backed components.
-
-## Quick Start
+Use `assertRender` for pure SwiftUI content rendered by ImageRenderer. Use `assertSnapshot` for navigation, tabs and native controls that require UIKit on iOS or AppKit on macOS.
 
 ```swift
+import SwiftUI
 import SwiftUISnapshotTesting
 import Testing
 
 @Test @MainActor
-func testCard() throws {
-    let view = CardView(title: "Hello")
-    assertRender(view: view, device: .size(400, 400))
+func card() {
+    assertRender(view: Text("Hello").padding(), device: .size(400, 120))
 }
 
 @Test @MainActor
-func testScreen() throws {
-    let view = NavigationStack { MyScreen() }
-    assertSnapshot(view: view, device: .iOS(width: 375, height: 812))
+func screen() {
+    let view = NavigationStack { Text("Hello").navigationTitle("Inbox") }
+    assertSnapshot(view: view, device: .size(375, 812))
 }
 ```
 
-## Device Options
+**A mismatched device silently skips the assertion.** Both helpers accept `.size(width, height)` on either platform. Use `.iOS(width: 390, height: 844)` or `.macOS(width: 1200, height: 1000)` only on the matching host. These cases size and filter tests. Run the appropriate simulator or Mac destination to exercise that platform. The dimensions shown are also the respective `.any` defaults.
 
-- `.size(width, height)` — Custom size, any platform
-- `.iOS(width, height)` — iOS device simulation
-- `.macOS(width, height)` — macOS window simulation
-- `.any` — Default size (400x1200 iOS, 1200x800 macOS)
-
-## Installation
-
-```swift
-.package(url: "https://github.com/gabriel/swiftui-snapshot-testing", from: "0.1.12")
-// Add "SwiftUISnapshotTesting" to test target dependencies
-```
-
-## References
-
-Read `references/snapshot-testing.md` for async testing patterns, recording modes, and full API details.
+See [snapshot testing](references/snapshot-testing.md) for async state, recording and macOS capture options.
