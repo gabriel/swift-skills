@@ -1,7 +1,7 @@
 {
   "name": "swift-skills",
   "description": "SwiftUI patterns and best practices for macOS settings, forms, toasts, navigation, UI components, dependency injection, and snapshot testing. Provides actionable guidance when building SwiftUI apps.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": {
     "name": "Gabriel"
   },
