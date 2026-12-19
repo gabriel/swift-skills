@@ -17,7 +17,7 @@ Build macOS Settings windows with searchable panes, history or a custom sidebar.
 
 ### [swift-forms-ui](./skills/swift-forms-ui/SKILL.md)
 
-Build grouped forms for iPhone, iPad and Mac with [FormsUI](https://github.com/gabriel/swift-forms-ui) or native SwiftUI. Share bindings across windows, inspectors and Settings panes, and check validation and accessibility.
+Build grouped forms for iPhone, iPad and Mac with [FormsUI](https://github.com/gabriel/swift-forms-ui) or native SwiftUI. Use full-row disclosures and share bindings across windows, inspectors and Settings panes.
 
 ### [swift-toast](./skills/swift-toast/SKILL.md)
 
