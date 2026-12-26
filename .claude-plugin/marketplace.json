@@ -3,11 +3,14 @@
   "owner": {
     "name": "Gabriel"
   },
+  "metadata": {
+    "description": "Swift skills for choosing UI frameworks and building apps with SwiftUI, AppKit and UIKit."
+  },
   "plugins": [
     {
       "name": "swift-skills",
       "source": "./",
-      "description": "SwiftUI patterns and best practices for macOS settings, forms, toasts, navigation, UI components, dependency injection, and snapshot testing."
+      "description": "Choose between SwiftUI, AppKit and UIKit. Build Apple apps with patterns for settings, forms, toasts, navigation, UI components, dependency injection and snapshot testing."
     }
   ]
 }

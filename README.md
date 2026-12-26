@@ -1,6 +1,6 @@
 # Swift Skills
 
-A Claude Code plugin that provides SwiftUI skills for settings windows, forms, toasts, navigation, components, dependency injection, and snapshot testing. Install the plugin and Claude gets actionable guidance with code examples when building SwiftUI apps.
+A Claude Code plugin for building Apple apps. Choose between SwiftUI, AppKit and UIKit, then find examples for settings, forms, toasts, navigation, components, dependency injection and snapshot testing.
 
 ## Install
 
@@ -10,6 +10,10 @@ A Claude Code plugin that provides SwiftUI skills for settings windows, forms, t
 ```
 
 ## Skills
+
+### [apple-ui-frameworks](./skills/apple-ui-frameworks/SKILL.md)
+
+Decide which parts of a feature belong in SwiftUI, AppKit or UIKit. Plan a focused conversion and check that it preserves focus, selection, commands and window behavior.
 
 ### [swift-settings-ui](./skills/swift-settings-ui/SKILL.md)
 
