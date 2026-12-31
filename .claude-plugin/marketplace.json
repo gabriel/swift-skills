@@ -10,7 +10,7 @@
     {
       "name": "swift-skills",
       "source": "./",
-      "description": "Choose between SwiftUI, AppKit and UIKit. Build Apple apps with patterns for settings, forms, toasts, navigation, UI components, dependency injection and snapshot testing."
+      "description": "Choose between SwiftUI, AppKit and UIKit. Build Apple apps with patterns for macOS windows, menu bar items, settings, forms, toasts, navigation, UI components, dependency injection and snapshot testing."
     }
   ]
 }

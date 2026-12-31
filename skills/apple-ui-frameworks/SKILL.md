@@ -55,6 +55,9 @@ sidebar and detail in stable child controllers. If the window has a root
 `sceneBridgingOptions = .toolbars` on supported systems. Pass the required
 environment values to each independent root.
 
+For sidebar policies and toolbar placement, see [macOS windows](../macos-windows/SKILL.md).
+For a status item and a panel shared with the toolbar, see [macOS menu bar](../macos-menu-bar/SKILL.md).
+
 ## Preserve state and event routing
 
 - Keep durable selection, drafts and actions in the existing model. Pass
