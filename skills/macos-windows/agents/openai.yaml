@@ -1,0 +1,3 @@
+interface:
+  display_name: "Native macOS Windows"
+  short_description: "Build native split views, window titles and toolbars"

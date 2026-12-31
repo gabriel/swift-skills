@@ -1,11 +1,11 @@
 {
   "name": "swift-skills",
-  "description": "Choose between SwiftUI, AppKit and UIKit. Build Apple apps with patterns for settings, forms, toasts, navigation, UI components, dependency injection and snapshot testing.",
-  "version": "1.2.0",
+  "description": "Choose between SwiftUI, AppKit and UIKit. Build Apple apps with patterns for macOS windows, menu bar items, settings, forms, toasts, navigation, UI components, dependency injection and snapshot testing.",
+  "version": "1.3.0",
   "author": {
     "name": "Gabriel"
   },
   "repository": "https://github.com/gabriel/swift-skills",
   "license": "MIT",
-  "keywords": ["swiftui", "appkit", "uikit", "ios", "macos", "settings", "forms", "toast", "navigation", "dependency-injection", "snapshot-testing", "swift"]
+  "keywords": ["swiftui", "appkit", "uikit", "ios", "macos", "windows", "menu-bar", "settings", "forms", "toast", "navigation", "dependency-injection", "snapshot-testing", "swift"]
 }

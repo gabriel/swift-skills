@@ -1,6 +1,6 @@
 # Swift Skills
 
-A Claude Code plugin for building Apple apps. Choose between SwiftUI, AppKit and UIKit, then find examples for settings, forms, toasts, navigation, components, dependency injection and snapshot testing.
+A Claude Code plugin for building Apple apps. Choose between SwiftUI, AppKit and UIKit, then find examples for macOS windows, menu bar items, settings, forms, toasts, navigation, components, dependency injection and snapshot testing.
 
 ## Install
 
@@ -14,6 +14,14 @@ A Claude Code plugin for building Apple apps. Choose between SwiftUI, AppKit and
 ### [apple-ui-frameworks](./skills/apple-ui-frameworks/SKILL.md)
 
 Decide which parts of a feature belong in SwiftUI, AppKit or UIKit. Plan a focused conversion and check that it preserves focus, selection, commands and window behavior.
+
+### [macos-windows](./skills/macos-windows/SKILL.md)
+
+Build a native workspace with one split view for both collapsible and permanently hidden sidebars. Place the title and toolbar buttons and let content scroll under the toolbar.
+
+### [macos-menu-bar](./skills/macos-menu-bar/SKILL.md)
+
+Design a readable status icon and a panel shared with a toolbar. See [Hancho's compact and expanded layouts](./skills/macos-menu-bar/references/hancho.md) and a Swift example that fits live readings to the available space.
 
 ### [swift-settings-ui](./skills/swift-settings-ui/SKILL.md)
 
