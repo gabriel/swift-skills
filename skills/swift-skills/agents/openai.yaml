@@ -1,0 +1,3 @@
+interface:
+  display_name: "Swift Skills"
+  short_description: "Find current SwiftUI, AppKit and UIKit guidance"

@@ -1,13 +1,52 @@
 # Swift Skills
 
-A Claude Code plugin for building Apple apps. Choose between SwiftUI, AppKit and UIKit, then find examples for macOS windows, menu bar items, settings, forms, toasts, navigation, components, dependency injection and snapshot testing.
+Agent skills for building Apple apps with SwiftUI, AppKit and UIKit.
+Start with [swift-skills](./skills/swift-skills/SKILL.md). It checks the latest
+`main` for each task and reads only the guides and examples that apply.
 
-## Install
+## Set up one skill for all your projects
+
+Paste this prompt into your coding agent once.
+
+```text
+Set up https://github.com/gabriel/swift-skills as a personal skill.
+Install only the skills/swift-skills folder from the latest main, including
+its scripts. Preserve any local customizations.
+
+Use it at the start of each Apple UI task to find the latest relevant guides.
+Verify the setup by telling me which skills you would use for a macOS Settings
+window with grouped controls and which commit you checked.
+```
+
+| Agent | Personal skill folder | Invoke directly |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/swift-skills/` | `$swift-skills` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/swift-skills/` | `/swift-skills` |
+
+New and updated guides appear on the next invocation without reinstalling.
+The [Git helper](./skills/swift-skills/scripts/catalog.sh) keeps a separate cache
+outside your project and flags results that may be stale if GitHub is unreachable.
+
+### Point agents at the repo without installing
+
+Paste this into a task, or add it to your project's `AGENTS.md` or `CLAUDE.md` for future tasks.
+
+```text
+For Apple UI work, use https://github.com/gabriel/swift-skills.
+Start with skills/swift-skills/SKILL.md on the latest main. Read only the
+relevant guides and examples from that commit. Say if you can't verify main.
+```
+
+### Install the full Claude Code plugin
+
+To make every individual skill available as a command, install the plugin.
 
 ```shell
 /plugin marketplace add gabriel/swift-skills
 /plugin install swift-skills@swift-skills
 ```
+
+Use `/swift-skills:swift-skills` to look up the current guides from the plugin.
 
 ## Skills
 
