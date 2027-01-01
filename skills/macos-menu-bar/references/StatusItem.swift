@@ -1,17 +1,43 @@
 import AppKit
 import SwiftUI
 
+/// Screen coordinates. Use this same target when filtering outside clicks.
+struct StatusButtonTarget {
+    let button: NSRect
+    let screen: NSRect
+    let barHeight: CGFloat
+
+    func contains(_ point: NSPoint) -> Bool {
+        // Ignore the temporary frame at the screen origin during installation.
+        guard button.intersects(screen), button.maxY >= screen.maxY - barHeight else { return false }
+        // Include the top edge but leave the next item's first pixel alone.
+        return point.x >= button.minX && point.x < button.maxX &&
+            point.y >= button.minY && point.y <= screen.maxY
+    }
+}
+
 /// Retain one instance in the app delegate or an app-scoped controller.
 /// The owner supplies the presentation and dismisses it before removal.
 @MainActor
 final class StatusItem: NSObject {
     private var item: NSStatusItem?
+    private var edgeMonitor: Any?
     private struct Display: Equatable {
         let value: String?
         let scale: CGFloat
     }
     private var lastDisplay: Display?
     private let toggle: (NSStatusBarButton) -> Void
+    var secondaryClick: ((NSStatusBarButton) -> Void)?
+
+    var hitArea: StatusButtonTarget? {
+        guard let button = item?.button, let window = button.window, let screen = window.screen else { return nil }
+        return StatusButtonTarget(
+            button: window.convertToScreen(button.convert(button.bounds, to: nil)),
+            screen: screen.frame,
+            barHeight: max(NSStatusBar.system.thickness, screen.safeAreaInsets.top)
+        )
+    }
 
     init(toggle: @escaping (NSStatusBarButton) -> Void) {
         self.toggle = toggle
@@ -23,12 +49,27 @@ final class StatusItem: NSObject {
         item = status
         status.button?.target = self
         status.button?.action = #selector(clicked(_:))
+        status.button?.sendAction(on: [.leftMouseDown, .rightMouseUp])
         status.button?.setAccessibilityLabel("Memory")
+        // AppKit can deliver a press above the button to its window only.
+        edgeMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            guard let self, let button = self.item?.button, let window = button.window,
+                  event.window === window, event.modifierFlags.isDisjoint(with: [.command, .control]),
+                  let target = self.hitArea else { return event }
+            let point = window.convertPoint(toScreen: event.locationInWindow)
+            guard point.y >= target.button.maxY, target.contains(point) else { return event }
+            self.toggle(button)
+            return nil // Consume only the press we handled.
+        }
         update(freePercent: nil, availableWidth: 0)
     }
 
     @objc private func clicked(_ button: NSStatusBarButton) {
-        toggle(button)
+        if let event = NSApp.currentEvent, event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+            secondaryClick?(button)
+        } else {
+            toggle(button)
+        }
     }
 
     /// Pass a width budget in points for the current display. Zero means icon only.
@@ -70,6 +111,8 @@ final class StatusItem: NSObject {
 
     func remove() {
         guard let item else { return }
+        if let edgeMonitor { NSEvent.removeMonitor(edgeMonitor) }
+        edgeMonitor = nil
         NSStatusBar.system.removeStatusItem(item)
         self.item = nil
         lastDisplay = nil

@@ -1,13 +1,13 @@
 ---
 name: macos-menu-bar
-description: Design or implement a macOS menu bar extra, status item icon, live readings, and interactive panel or popover with SwiftUI and AppKit. Use for MenuBarExtra, NSStatusItem and content shared with a window toolbar.
+description: Design or implement a macOS menu bar icon, live readings and an interactive panel or popover with SwiftUI and AppKit. Use for MenuBarExtra, NSStatusItem, screen-edge clicks and NSPanel content shared with a window toolbar.
 ---
 
 # macOS menu bar icons and panels
 
 Decide what a person should recognize without clicking, then what they
 should be able to do in one click. Start with [Hancho's illustrated example](references/hancho.md)
-for the icon variants, compact layout, expanded readings and interaction states.
+for the icon variants, Details disclosure, tinted actions and toolbar layout.
 
 ## Pick one host for the menu bar item
 
@@ -15,13 +15,13 @@ for the icon variants, compact layout, expanded readings and interaction states.
   For an interactive view use `.menuBarExtraStyle(.window)` (macOS 13+).
 - Use an AppKit `NSStatusItem` when you need measured variable-width readings,
   different primary and secondary clicks, or explicit panel positioning.
-  [StatusItem.swift](references/StatusItem.swift) shows a retained item with a
-  template image, one optional reading and an icon-only fallback. Connect its
-  callback to a transient `NSPopover` or a panel as described below.
-- If the same panel opens from a window toolbar, share the content view,
-  model, actions and preferences. Each host owns its anchor and presentation.
-  Only one presentation should be open. Keep toolbar access working when the
-  menu bar item is off. Provide an accessible route to restore a hidden item.
+  [StatusItem.swift](references/StatusItem.swift) shows a template image,
+  an optional reading, an icon-only fallback and top-edge click handling.
+- For a second entry point in a window toolbar, share the view, data source,
+  actions and preferences. A system popover works for simple content. If it
+  mutes Liquid Glass controls or you need precise placement, use the same
+  `NSPanel` implementation at both anchors. Show one panel at a time and
+  keep toolbar access working when the status item is hidden.
 
 ## Make the icon readable at a glance
 
@@ -42,15 +42,23 @@ for the icon variants, compact layout, expanded readings and interaction states.
 
 ## Build the content from the top down
 
-Lead with the answer and its units. Follow with alerts or a few important
-readings. Use one disclosure for more detail. Put the main action next to
-its target, keep frequent commands visible and group occasional actions in
-a gear menu. Reserve the footer for low-priority information. Avoid repeating
-the app name as a large heading.
+1. Lead with the answer and its units. Follow with alerts or a few important
+   readings. Expand details in place with a plain `DisclosureGroup`. Keep a
+   stable label and the native chevron. Let the entire label, including
+   whitespace and trailing status, toggle it. Give any trailing action a
+   separate hit target.
+2. Below a divider, pair the main action with its target. Keep one action
+   beside a picker, show progress inside the picker and update the button
+   title as the task changes. Keep frequent commands visible, group occasional
+   actions in a gear menu and reserve the footer for version, updates and copy.
+3. On macOS 26+, group related controls in a `GlassEffectContainer`. Use
+   `.glass` for regular buttons and `.glassProminent` with a local `.tint`
+   for the primary action. Use `.bordered` and `.borderedProminent` on older
+   systems. Give icon buttons a name and help. Keep the disclosure plain.
 
-This macOS 14+ example shows how to use the same content in a menu bar
-extra and a toolbar popover. Supply the latest values from the shared store.
-Use a stable preference key per panel.
+This minimal macOS 14+ example uses a system window. Supply the latest values
+from the shared store. Persist the user's disclosure choice under one key
+per panel. Keep transient navigation and alert-driven expansion separate.
 
 ```swift
 import SwiftUI
@@ -66,16 +74,19 @@ struct MemoryExtra: Scene {
 
 struct MemorySummary: View {
     let freePercent: Int?
+    let pressure: String?
     let readings: [String]
+    let customize: () -> Void
     let refresh: () -> Void
     let openApp: () -> Void
     @AppStorage("memory.showDetails") private var expanded = false
+    @State private var hovering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             LabeledContent("Free or cached", value: freePercent.map { "\($0)%" } ?? "Unavailable")
                 .monospacedDigit()
-            DisclosureGroup("Details", isExpanded: $expanded) {
+            DisclosureGroup(isExpanded: $expanded) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(readings.indices, id: \.self) { Text(readings[$0]) }
@@ -84,6 +95,22 @@ struct MemorySummary: View {
                 }
                 .frame(maxHeight: 220)
                 .scrollBounceBehavior(.basedOnSize)
+            } label: {
+                HStack {
+                    HStack {
+                        Text("Details")
+                        Spacer()
+                        if !expanded, let pressure { Text(pressure).foregroundStyle(.secondary) }
+                    }
+                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
+                    .background(.primary.opacity(hovering ? 0.055 : 0), in: RoundedRectangle(cornerRadius: 6))
+                    .onHover { hovering = $0 }
+                    .onTapGesture { expanded.toggle() }
+                    if expanded {
+                        Button("Customize", action: customize).controlSize(.small).panelButtons()
+                    }
+                }
             }
             Divider()
             HStack {
@@ -96,65 +123,100 @@ struct MemorySummary: View {
                     .labelStyle(.iconOnly)
                     .help("Settings")
             }
+            .panelButtons()
         }
         .padding(16)
         .frame(width: 356)
     }
 }
-```
 
-Use `SettingsLink` with an app `Settings` scene. Provide Quit in the panel
-or its menu if this is the app's only entry point. For a toolbar button,
-present the same view with `.popover(isPresented:arrowEdge:)`. Keep a panel's
-local navigation separate from preferences such as the saved disclosure state.
-
-If you chose the AppKit status item, this alternative hosts the content in
-a transient popover. Retain both objects. Call `item.install()` when enabled
-and close the popover before `item.remove()`. Pass the current display's
-width budget to `item.update(freePercent:availableWidth:)` when samples or
-layout change. The content closure should create a view observing live data.
-
-```swift
-@MainActor
-func makeItem<Content: View>(popover: NSPopover,
-                             @ViewBuilder content: @escaping () -> Content) -> StatusItem {
-    popover.behavior = .transient
-    return StatusItem { button in
-        if popover.isShown {
-            popover.performClose(nil)
+private extension View {
+    @ViewBuilder func panelButtons() -> some View {
+        if #available(macOS 26, *) {
+            GlassEffectContainer(spacing: 6) { self.buttonStyle(.glass) }
         } else {
-            popover.contentViewController = NSHostingController(rootView: content())
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            buttonStyle(.bordered)
         }
     }
 }
 ```
 
-## Handle an AppKit panel when needed
+Use `SettingsLink` with an app `Settings` scene. Provide a route to restore a
+hidden item and include Quit if this is the app's only entry point.
 
-Retain the status item and its target at app scope. Use a nonactivating
-`NSPanel` when the user should interact while another app stays in front.
-Allow it to become key for search and shortcuts. Keep it out of the main
-window role. Activate the app when an action explicitly opens its window.
+## Share a custom panel between two anchors
 
-Convert the button bounds through its window to screen coordinates. Anchor
-below the button on that display, clamp to `visibleFrame` and keep the top
-edge fixed as content grows. Cap the middle scroll area after measuring
-the header and actions. Defer frame changes until layout completes and
-verify the same panel is still presented.
+Give the `NSPanel` a `[.borderless, .nonactivatingPanel]` style mask. Allow
+it to become key for search and shortcuts while keeping `canBecomeMain`
+false. Present it with `makeKeyAndOrderFront`.
+Activate the app when an action explicitly opens its window. Dismiss the
+old panel before switching anchors and reset local navigation.
 
-Handle a second click, outside click and Escape. Let Escape back out of a
-picker before closing the panel. Avoid closing and reopening on the same
-press. Prefer system dismissal when it suffices. If the panel needs event
-monitors, scope them to its lifetime, exclude the button and child menus,
-and pass unrelated events through. On dismissal remove monitors, clear the
-highlight and cancel panel-only work. Remove the status item when disabled.
+- **Status item.** Center the panel below the button at `.statusBar` level.
+  Keep it visible while another app is active and highlight the button.
+- **Toolbar.** Use a noninteractive background view to get the button's live
+  position. Attach the panel to the window with `addChildWindow(_:ordered:)`,
+  inherit its appearance and align trailing edges. Open above the button
+  when space below runs out. Reposition after moves and resizes. Dismiss
+  when the parent closes or minimizes, or when the app resigns active.
+
+```swift
+import AppKit
+import SwiftUI
+
+struct ToolbarMemoryButton: View {
+    @State private var anchor = NSView()
+    let toggle: (NSView) -> Void
+
+    var body: some View {
+        Button("Model Status", systemImage: "memorychip") { toggle(anchor) }
+            .help("Show memory usage and model status")
+            .background { Anchor(view: anchor).allowsHitTesting(false) }
+    }
+
+    private struct Anchor: NSViewRepresentable {
+        let view: NSView
+        func makeNSView(context: Context) -> NSView { view }
+        func updateNSView(_ nsView: NSView, context: Context) {}
+    }
+}
+```
+
+Convert either anchor using `window.convertToScreen(anchor.convert(anchor.bounds, to: nil))`.
+Clamp to that screen's `visibleFrame`. Keep the top fixed when growing down.
+Budget for the header, disclosure **including native insets**, divider and
+bottom controls before sizing the scrolling middle. When the controller owns
+the frame, set `NSHostingController.sizingOptions` to `[]`. Defer frame changes
+until layout completes and verify the same panel is still presented.
+
+## Toggle once per press
+
+Retain the sample `StatusItem` at app scope. Its `toggle` callback
+receives the anchor button. Call `install()` when enabled
+and `update(freePercent:availableWidth:)` when samples or layout change.
+Set `secondaryClick` to show a command menu on right-click or Control-click.
+
+- Toggle on primary mouse **down**. The release can miss the button at the
+  screen edge. The example's local monitor handles only the gap above the
+  button in its own window. Pass through unrelated events and Command drags.
+- Monitor outside clicks only while the panel is open. Exclude the panel,
+  child menus and both anchors. A global copy can arrive first. Use
+  `item.hitArea?.contains(screenPoint)` to exclude the same top edge even
+  when the menu bar auto-hides. If a stale frame caused dismissal, ignore
+  a forwarded action with that press's event number. A distinct press
+  should work immediately.
+- Let Escape back out of a picker before closing. On dismissal remove the
+  global monitor, detach any child panel, clear the highlight and cancel
+  panel-only work. Keep the example's local monitor installed so the top
+  edge can also open the panel. Call `item.remove()` when disabling the item.
 
 ## Check on a Mac
 
 Check light, dark and selected icons, a crowded menu bar, long values,
 unavailable data and VoiceOver. Try opening with another app active, changing
-screens, scrolling expanded details and using the keyboard. Reopen from
-each entry point, hide the status item, then restore it. Verify one click
-per action and one sampler across both hosts. Check privacy in tooltips,
-speech, copied text and secondary actions as well as visible labels.
+screens and clicking repeatedly at the very top and just beyond the item's
+right edge. Try the chevron, pressure text and Customize independently.
+Scroll expanded details and check the bottom controls stay reachable.
+Switch anchors, resize the window, then hide and restore the status item.
+Check keyboard access, remembered expansion, one sampler across both hosts
+and privacy in tooltips, speech, copied text and secondary actions.

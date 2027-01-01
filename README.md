@@ -21,7 +21,7 @@ Build a native workspace with one split view for both collapsible and permanentl
 
 ### [macos-menu-bar](./skills/macos-menu-bar/SKILL.md)
 
-Design a readable status icon and a panel shared with a toolbar. See [Hancho's compact and expanded layouts](./skills/macos-menu-bar/references/hancho.md) and a Swift example that fits live readings to the available space.
+Build a [status item](./skills/macos-menu-bar/references/StatusItem.swift) that fits live readings and handles clicks at the screen edge. See how [Hancho's shared panel](./skills/macos-menu-bar/references/hancho.md) combines a native disclosure with tinted Liquid Glass controls in the menu bar and window toolbar.
 
 ### [swift-settings-ui](./skills/swift-settings-ui/SKILL.md)
 
